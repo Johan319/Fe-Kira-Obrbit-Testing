@@ -1,0 +1,725 @@
+-- Made by Johan | ENGINE RIKA PROJECT V7
+
+local Players = game:GetService("Players")
+local LP = Players.LocalPlayer
+local RS = game:GetService("RunService")
+local TS = game:GetService("TweenService")
+
+-- ============================================================
+-- KEY SYSTEM
+-- ============================================================
+
+local VALID_KEYS = {
+    "Anti-Zepeto-Kira-Orbit",
+}
+
+local keyVerified = false
+
+local KeyGui = Instance.new("ScreenGui")
+KeyGui.Name = "RikaKeySystem"
+KeyGui.ResetOnSpawn = false
+KeyGui.Parent = game.CoreGui
+
+local KeyFrame = Instance.new("Frame")
+KeyFrame.Size = UDim2.new(0, 320, 0, 130)
+KeyFrame.Position = UDim2.new(0.5, -160, 0.5, -65)
+KeyFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 18)
+KeyFrame.BorderSizePixel = 0
+KeyFrame.Active = true
+KeyFrame.Draggable = true
+KeyFrame.Parent = KeyGui
+Instance.new("UICorner", KeyFrame).CornerRadius = UDim.new(0, 10)
+
+local KeyTopBar = Instance.new("Frame")
+KeyTopBar.Size = UDim2.new(1, 0, 0, 2)
+KeyTopBar.BackgroundColor3 = Color3.fromRGB(200, 168, 75)
+KeyTopBar.BorderSizePixel = 0
+KeyTopBar.Parent = KeyFrame
+
+local KeyTitle = Instance.new("TextLabel")
+KeyTitle.Size = UDim2.new(1, 0, 0, 28)
+KeyTitle.Position = UDim2.new(0, 0, 0, 2)
+KeyTitle.BackgroundTransparency = 1
+KeyTitle.Text = "RIKA ORBIT — KEY SYSTEM"
+KeyTitle.TextColor3 = Color3.fromRGB(200, 168, 75)
+KeyTitle.TextSize = 11
+KeyTitle.Font = Enum.Font.GothamBold
+KeyTitle.Parent = KeyFrame
+
+local KeyBox = Instance.new("TextBox")
+KeyBox.Size = UDim2.new(0, 280, 0, 28)
+KeyBox.Position = UDim2.new(0.5, -140, 0, 38)
+KeyBox.BackgroundColor3 = Color3.fromRGB(20, 18, 10)
+KeyBox.BorderSizePixel = 0
+KeyBox.Text = ""
+KeyBox.PlaceholderText = "Enter your key..."
+KeyBox.TextColor3 = Color3.fromRGB(200, 168, 75)
+KeyBox.PlaceholderColor3 = Color3.fromRGB(100, 85, 35)
+KeyBox.TextSize = 11
+KeyBox.Font = Enum.Font.GothamBold
+KeyBox.ClearTextOnFocus = true
+KeyBox.Parent = KeyFrame
+Instance.new("UICorner", KeyBox).CornerRadius = UDim.new(0, 6)
+
+local KeyStatus = Instance.new("TextLabel")
+KeyStatus.Size = UDim2.new(1, 0, 0, 16)
+KeyStatus.Position = UDim2.new(0, 0, 0, 72)
+KeyStatus.BackgroundTransparency = 1
+KeyStatus.Text = ""
+KeyStatus.TextColor3 = Color3.fromRGB(255, 80, 80)
+KeyStatus.TextSize = 10
+KeyStatus.Font = Enum.Font.GothamBold
+KeyStatus.Parent = KeyFrame
+
+local KeySubmit = Instance.new("TextButton")
+KeySubmit.Size = UDim2.new(0, 280, 0, 26)
+KeySubmit.Position = UDim2.new(0.5, -140, 0, 94)
+KeySubmit.BackgroundColor3 = Color3.fromRGB(22, 18, 5)
+KeySubmit.BorderSizePixel = 0
+KeySubmit.Text = "SUBMIT KEY"
+KeySubmit.TextColor3 = Color3.fromRGB(200, 168, 75)
+KeySubmit.TextSize = 11
+KeySubmit.Font = Enum.Font.GothamBold
+KeySubmit.Parent = KeyFrame
+Instance.new("UICorner", KeySubmit).CornerRadius = UDim.new(0, 6)
+
+KeySubmit.MouseButton1Click:Connect(function()
+    local input = KeyBox.Text
+    local valid = false
+    for _, k in ipairs(VALID_KEYS) do
+        if input == k then valid = true break end
+    end
+    if valid then
+        keyVerified = true
+        KeyGui:Destroy()
+    else
+        KeyStatus.Text = "✗ Invalid key. Try again."
+        KeyBox.Text = ""
+    end
+end)
+
+repeat task.wait(0.1) until keyVerified
+
+-- ============================================================
+-- MAIN SCRIPT
+-- ============================================================
+
+local wingRemoteCache, currentCFrames = {}, {}
+local lastSync = 0
+local orbitActive = false
+local orbitHeight = 5
+local orbitRadius = 5
+local orbitSpeed  = 5
+local orbitShape  = "Circle"
+local currentRotation = CFrame.identity
+local rainbowActive = false
+local colorOpen = false
+local rotateOpen = false
+local isMinimized = false
+local currentColor = nil
+local antiSitActive = false
+local antiSitConnections = {}
+
+local ROTATIONS = {
+    { name = "None",       cf = CFrame.identity },
+    { name = "Tilt Left",  cf = CFrame.Angles(0, 0, math.rad(90)) },
+    { name = "Tilt Right", cf = CFrame.Angles(0, 0, math.rad(-90)) },
+    { name = "Face Up",    cf = CFrame.Angles(math.rad(90), 0, 0) },
+    { name = "Face Down",  cf = CFrame.Angles(math.rad(-90), 0, 0) },
+    { name = "Spin Left",  cf = CFrame.Angles(0, math.rad(90), 0) },
+    { name = "Spin Right", cf = CFrame.Angles(0, math.rad(-90), 0) },
+    { name = "Flip",       cf = CFrame.Angles(math.rad(180), 0, 0) },
+    { name = "Roll",       cf = CFrame.Angles(0, math.rad(180), 0) },
+    { name = "Diagonal",   cf = CFrame.Angles(math.rad(45), math.rad(45), 0) },
+}
+
+local PRESET_COLORS = {
+    { name = "Amethyst", c = Color3.fromRGB(153, 102, 204) },
+    { name = "Rose",     c = Color3.fromRGB(255, 102, 153) },
+    { name = "Sky",      c = Color3.fromRGB(102, 178, 255) },
+    { name = "Mint",     c = Color3.fromRGB(102, 255, 178) },
+    { name = "Gold",     c = Color3.fromRGB(255, 204, 51)  },
+    { name = "Crimson",  c = Color3.fromRGB(220, 50,  50)  },
+    { name = "Neon",     c = Color3.fromRGB(57,  255, 20)  },
+    { name = "Ice",      c = Color3.fromRGB(180, 230, 255) },
+    { name = "Sunset",   c = Color3.fromRGB(255, 140, 60)  },
+    { name = "Lavender", c = Color3.fromRGB(200, 162, 255) },
+    { name = "White",    c = Color3.fromRGB(255, 255, 255) },
+    { name = "Black",    c = Color3.fromRGB(20,  20,  20)  },
+}
+
+local GOLD      = Color3.fromRGB(200, 168, 75)
+local DARK_BG   = Color3.fromRGB(10, 10, 18)
+local HEADER_BG = Color3.fromRGB(14, 14, 22)
+local BTN_OFF   = Color3.fromRGB(22, 18, 5)
+local BTN_ON    = Color3.fromRGB(50, 35, 5)
+local TXT_OFF   = Color3.fromRGB(200, 168, 75)
+local TXT_ON    = Color3.fromRGB(255, 210, 80)
+
+local SCROLL_H = 150
+local PAD = 8
+local LEFT_W = 190
+local PW = 400
+local RC_X = LEFT_W + PAD + PAD
+local RC_W = PW - RC_X - PAD
+
+local function applyColor(c)
+    currentColor = c
+    task.spawn(function()
+        local pg = LP:FindFirstChild("PlayerGui"); if not pg then return end
+        local h = pg:FindFirstChild("NoResetGUIHandler"); if not h then return end
+        local pp = h:FindFirstChild("PropColorPicker"); if not pp then return end
+        local sc = pp:FindFirstChild("SetColor"); if not sc then return end
+        pcall(function() sc:FireServer(c) end)
+    end)
+    task.spawn(function()
+        for _, prop in ipairs(wingRemoteCache) do
+            local cr = prop:FindFirstChild("ChangePropColor")
+            if cr then pcall(function() cr:InvokeServer(c) end) end
+        end
+    end)
+end
+
+local function getRainbow(t) return Color3.fromHSV(t % 1, 1, 1) end
+
+local function preventSitting(humanoid)
+    if humanoid then
+        humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
+        local sitConnection = humanoid.StateChanged:Connect(function(_, newState)
+            if newState == Enum.HumanoidStateType.Seated then
+                humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+            end
+        end)
+        table.insert(antiSitConnections, sitConnection)
+    end
+end
+
+local function enableAntiSit()
+    local function onCharacterAdded(character)
+        local humanoid = character:WaitForChild("Humanoid")
+        preventSitting(humanoid)
+    end
+    local charConn = LP.CharacterAdded:Connect(onCharacterAdded)
+    table.insert(antiSitConnections, charConn)
+    if LP.Character then onCharacterAdded(LP.Character) end
+    local hbConn = RS.Heartbeat:Connect(function()
+        local humanoid = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
+        end
+    end)
+    table.insert(antiSitConnections, hbConn)
+end
+
+local function disableAntiSit()
+    for _, connection in ipairs(antiSitConnections) do
+        connection:Disconnect()
+    end
+    antiSitConnections = {}
+    local humanoid = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+    if humanoid then
+        humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, true)
+    end
+end
+
+-- GUI
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "RikaOrbitV7"
+Gui.ResetOnSpawn = false
+Gui.Parent = game.CoreGui
+
+local BASE_H = 320
+local PH = BASE_H
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, PW, 0, BASE_H)
+Main.Position = UDim2.new(0.5, -200, 0.5, -160)
+Main.BackgroundColor3 = DARK_BG
+Main.BorderSizePixel = 0
+Main.Active = true
+Main.Draggable = true
+Main.ClipsDescendants = true
+Main.Parent = Gui
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 10)
+
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, 0, 0, 2)
+TopBar.BackgroundColor3 = GOLD
+TopBar.BorderSizePixel = 0
+TopBar.Parent = Main
+
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 30)
+Header.Position = UDim2.new(0, 0, 0, 2)
+Header.BackgroundColor3 = HEADER_BG
+Header.BorderSizePixel = 0
+Header.Parent = Main
+
+local TitleLbl = Instance.new("TextLabel")
+TitleLbl.Size = UDim2.new(1, -40, 1, 0)
+TitleLbl.Position = UDim2.new(0, 10, 0, 0)
+TitleLbl.BackgroundTransparency = 1
+TitleLbl.Text = "RIKA ORBIT"
+TitleLbl.TextColor3 = GOLD
+TitleLbl.TextSize = 13
+TitleLbl.Font = Enum.Font.GothamBold
+TitleLbl.TextXAlignment = Enum.TextXAlignment.Left
+TitleLbl.Parent = Header
+
+local MinBtn = Instance.new("TextButton")
+MinBtn.Size = UDim2.new(0, 22, 0, 18)
+MinBtn.Position = UDim2.new(1, -28, 0, 6)
+MinBtn.BackgroundColor3 = BTN_OFF
+MinBtn.BorderSizePixel = 0
+MinBtn.Text = "^"
+MinBtn.TextColor3 = GOLD
+MinBtn.TextSize = 10
+MinBtn.Font = Enum.Font.GothamBold
+MinBtn.Parent = Header
+Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(0, 5)
+
+local Credit = Instance.new("TextLabel")
+Credit.Size = UDim2.new(1, -10, 0, 12)
+Credit.Position = UDim2.new(0, 0, 0, 34)
+Credit.BackgroundTransparency = 1
+Credit.Text = "Made by Johan"
+Credit.TextColor3 = GOLD
+Credit.TextSize = 9
+Credit.Font = Enum.Font.GothamBold
+Credit.TextXAlignment = Enum.TextXAlignment.Right
+Credit.Parent = Main
+
+local Content = Instance.new("Frame")
+Content.Size = UDim2.new(1, 0, 1, -50)
+Content.Position = UDim2.new(0, 0, 0, 50)
+Content.BackgroundTransparency = 1
+Content.Parent = Main
+
+local LW = LEFT_W - PAD
+
+local function B(text, x, y, w, h, bg, tc, parent)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(0, w, 0, h)
+    b.Position = UDim2.new(0, x, 0, y)
+    b.BackgroundColor3 = bg or BTN_OFF
+    b.BorderSizePixel = 0
+    b.Text = text
+    b.TextColor3 = tc or TXT_OFF
+    b.TextSize = 10
+    b.Font = Enum.Font.GothamBold
+    b.Parent = parent or Content
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+    return b
+end
+
+local function L(text, x, y, w, h, parent)
+    local l = Instance.new("TextLabel")
+    l.Size = UDim2.new(0, w, 0, h)
+    l.Position = UDim2.new(0, x, 0, y)
+    l.BackgroundTransparency = 1
+    l.Text = text
+    l.TextColor3 = Color3.fromRGB(160, 140, 60)
+    l.TextSize = 9
+    l.Font = Enum.Font.GothamBold
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    l.Parent = parent or Content
+    return l
+end
+
+local function Div(y)
+    local d = Instance.new("Frame")
+    d.Size = UDim2.new(0, LW, 0, 1)
+    d.Position = UDim2.new(0, PAD, 0, y)
+    d.BackgroundColor3 = GOLD
+    d.BackgroundTransparency = 0.75
+    d.BorderSizePixel = 0
+    d.Parent = Content
+end
+
+local function NumRow(y, label, def, onChange)
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(0, LW, 0, 24)
+    row.Position = UDim2.new(0, PAD, 0, y)
+    row.BackgroundColor3 = Color3.fromRGB(16, 14, 6)
+    row.BorderSizePixel = 0
+    row.Parent = Content
+    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 5)
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(0.38, 0, 1, 0)
+    lbl.Position = UDim2.new(0, 6, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = label
+    lbl.TextColor3 = Color3.fromRGB(180, 155, 65)
+    lbl.TextSize = 9
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = row
+
+    local minus = Instance.new("TextButton")
+    minus.Size = UDim2.new(0, 20, 0, 16)
+    minus.Position = UDim2.new(0.4, 0, 0, 4)
+    minus.BackgroundColor3 = BTN_OFF
+    minus.BorderSizePixel = 0; minus.Text = "-"
+    minus.TextColor3 = GOLD; minus.TextSize = 12
+    minus.Font = Enum.Font.GothamBold
+    minus.Parent = row
+    Instance.new("UICorner", minus).CornerRadius = UDim.new(0, 3)
+
+    local vl = Instance.new("TextLabel")
+    vl.Size = UDim2.new(0, 36, 0, 16)
+    vl.Position = UDim2.new(0.4, 22, 0, 4)
+    vl.BackgroundTransparency = 1
+    vl.Text = tostring(def)
+    vl.TextColor3 = GOLD; vl.TextSize = 9
+    vl.Font = Enum.Font.GothamBold
+    vl.TextXAlignment = Enum.TextXAlignment.Center
+    vl.Parent = row
+
+    local plus = Instance.new("TextButton")
+    plus.Size = UDim2.new(0, 20, 0, 16)
+    plus.Position = UDim2.new(0.4, 60, 0, 4)
+    plus.BackgroundColor3 = BTN_OFF
+    plus.BorderSizePixel = 0; plus.Text = "+"
+    plus.TextColor3 = GOLD; plus.TextSize = 12
+    plus.Font = Enum.Font.GothamBold
+    plus.Parent = row
+    Instance.new("UICorner", plus).CornerRadius = UDim.new(0, 3)
+
+    local val = def
+    minus.MouseButton1Click:Connect(function()
+        val = math.max(0, val-1); vl.Text = tostring(val); onChange(val)
+    end)
+    plus.MouseButton1Click:Connect(function()
+        val = math.min(999999999, val+1); vl.Text = tostring(val); onChange(val)
+    end)
+end
+
+local function SecHeader(label, x, y, w, onToggle)
+    local f = Instance.new("Frame")
+    f.Size = UDim2.new(0, w, 0, 22)
+    f.Position = UDim2.new(0, x, 0, y)
+    f.BackgroundColor3 = Color3.fromRGB(16, 14, 6)
+    f.BorderSizePixel = 0
+    f.Parent = Content
+    Instance.new("UICorner", f).CornerRadius = UDim.new(0, 5)
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(0.75, 0, 1, 0)
+    lbl.Position = UDim2.new(0, 6, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = label
+    lbl.TextColor3 = Color3.fromRGB(180, 155, 65)
+    lbl.TextSize = 9
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = f
+
+    local mb = Instance.new("TextButton")
+    mb.Size = UDim2.new(0, 18, 0, 14)
+    mb.Position = UDim2.new(1, -22, 0, 4)
+    mb.BackgroundColor3 = BTN_OFF
+    mb.BorderSizePixel = 0; mb.Text = "v"
+    mb.TextColor3 = GOLD; mb.TextSize = 9
+    mb.Font = Enum.Font.GothamBold
+    mb.Parent = f
+    Instance.new("UICorner", mb).CornerRadius = UDim.new(0, 3)
+    mb.MouseButton1Click:Connect(function() onToggle(mb) end)
+    return mb
+end
+
+local function mkScroll(x, y, w, h)
+    local sf = Instance.new("ScrollingFrame")
+    sf.Size = UDim2.new(0, w, 0, h)
+    sf.Position = UDim2.new(0, x, 0, y)
+    sf.BackgroundColor3 = Color3.fromRGB(12, 12, 20)
+    sf.BorderSizePixel = 0
+    sf.ScrollBarThickness = 3
+    sf.ScrollBarImageColor3 = GOLD
+    sf.CanvasSize = UDim2.new(0, 0, 0, 0)
+    sf.Visible = false
+    sf.Parent = Content
+    Instance.new("UICorner", sf).CornerRadius = UDim.new(0, 5)
+
+    local list = Instance.new("UIListLayout")
+    list.SortOrder = Enum.SortOrder.LayoutOrder
+    list.Padding = UDim.new(0, 3)
+    list.Parent = sf
+
+    local pad = Instance.new("UIPadding")
+    pad.PaddingTop = UDim.new(0, 3)
+    pad.PaddingLeft = UDim.new(0, 3)
+    pad.PaddingRight = UDim.new(0, 3)
+    pad.Parent = sf
+
+    list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        sf.CanvasSize = UDim2.new(0, 0, 0, list.AbsoluteContentSize.Y + 6)
+    end)
+    return sf
+end
+
+local bOrbit = B("Starts Orbit: OFF", PAD, 0, LW, 26)
+L("Shape", PAD, 28, 50, 12)
+local HW = math.floor(LW/2) - 2
+local bCircle = B("Circle", PAD,       40, HW, 24, BTN_ON,  TXT_ON)
+local bBox    = B("Box",    PAD+HW+4,  40, HW, 24, BTN_OFF, TXT_OFF)
+Div(68)
+NumRow(72,  "Height", 5, function(v) orbitHeight = v end)
+NumRow(100, "Radius", 5, function(v) orbitRadius = v end)
+NumRow(128, "Speed",  5, function(v) orbitSpeed  = v end)
+Div(158)
+
+local bAntiSit = B("Anti Sit: OFF", PAD, 162, LW, 26)
+
+bAntiSit.MouseButton1Click:Connect(function()
+    antiSitActive = not antiSitActive
+    bAntiSit.Text             = antiSitActive and "Anti Sit: ON" or "Anti Sit: OFF"
+    bAntiSit.BackgroundColor3 = antiSitActive and BTN_ON or BTN_OFF
+    bAntiSit.TextColor3       = antiSitActive and TXT_ON or TXT_OFF
+    if antiSitActive then enableAntiSit() else disableAntiSit() end
+end)
+
+local colorHeaderY  = 0
+local rotateHeaderY = 26
+
+local colorScrollFrame
+local colorMB = SecHeader("Color", RC_X, colorHeaderY, RC_W, function(mb)
+    colorOpen = not colorOpen
+    mb.Text = colorOpen and "^" or "v"
+    colorScrollFrame.Visible = colorOpen
+    local newRotY = colorOpen and (colorHeaderY + 26 + SCROLL_H + 4) or (colorHeaderY + 26)
+    rotateHeaderFrame.Position = UDim2.new(0, RC_X, 0, newRotY)
+    rotateScrollFrame.Position = UDim2.new(0, RC_X, 0, newRotY + 26)
+    local rightBottom = newRotY + 26 + (rotateOpen and SCROLL_H + 4 or 0) + 10
+    local leftBottom  = 162 + 26 + 10
+    local newH = 50 + math.max(leftBottom, rightBottom)
+    TS:Create(Main, TweenInfo.new(0.3, Enum.EasingStyle.Quart), {Size = UDim2.new(0, PW, 0, newH)}):Play()
+end)
+
+colorScrollFrame = mkScroll(RC_X, colorHeaderY + 26, RC_W, SCROLL_H)
+
+rotateHeaderFrame = Instance.new("Frame")
+rotateHeaderFrame.Size = UDim2.new(0, RC_W, 0, 22)
+rotateHeaderFrame.Position = UDim2.new(0, RC_X, 0, rotateHeaderY)
+rotateHeaderFrame.BackgroundColor3 = Color3.fromRGB(16, 14, 6)
+rotateHeaderFrame.BorderSizePixel = 0
+rotateHeaderFrame.Parent = Content
+Instance.new("UICorner", rotateHeaderFrame).CornerRadius = UDim.new(0, 5)
+
+local rotLbl = Instance.new("TextLabel")
+rotLbl.Size = UDim2.new(0.75, 0, 1, 0)
+rotLbl.Position = UDim2.new(0, 6, 0, 0)
+rotLbl.BackgroundTransparency = 1
+rotLbl.Text = "Rotate"
+rotLbl.TextColor3 = Color3.fromRGB(180, 155, 65)
+rotLbl.TextSize = 9
+rotLbl.Font = Enum.Font.GothamBold
+rotLbl.TextXAlignment = Enum.TextXAlignment.Left
+rotLbl.Parent = rotateHeaderFrame
+
+local rotMB = Instance.new("TextButton")
+rotMB.Size = UDim2.new(0, 18, 0, 14)
+rotMB.Position = UDim2.new(1, -22, 0, 4)
+rotMB.BackgroundColor3 = BTN_OFF
+rotMB.BorderSizePixel = 0; rotMB.Text = "v"
+rotMB.TextColor3 = GOLD; rotMB.TextSize = 9
+rotMB.Font = Enum.Font.GothamBold
+rotMB.Parent = rotateHeaderFrame
+Instance.new("UICorner", rotMB).CornerRadius = UDim.new(0, 3)
+
+rotateScrollFrame = mkScroll(RC_X, rotateHeaderY + 26, RC_W, SCROLL_H)
+
+rotMB.MouseButton1Click:Connect(function()
+    rotateOpen = not rotateOpen
+    rotMB.Text = rotateOpen and "^" or "v"
+    rotateScrollFrame.Visible = rotateOpen
+    local curRotY = rotateHeaderFrame.Position.Y.Offset
+    rotateScrollFrame.Position = UDim2.new(0, RC_X, 0, curRotY + 26)
+    local rightBottom = curRotY + 26 + (rotateOpen and SCROLL_H + 4 or 0) + 10
+    local leftBottom  = 162 + 26 + 10
+    local newH = 50 + math.max(leftBottom, rightBottom)
+    TS:Create(Main, TweenInfo.new(0.3, Enum.EasingStyle.Quart), {Size = UDim2.new(0, PW, 0, newH)}):Play()
+end)
+
+local bRainbow = Instance.new("TextButton")
+bRainbow.Size = UDim2.new(1, 0, 0, 24)
+bRainbow.BackgroundColor3 = Color3.fromHSV(0,1,1)
+bRainbow.BorderSizePixel = 0; bRainbow.Text = "Rainbow"
+bRainbow.TextColor3 = Color3.new(1,1,1); bRainbow.TextSize = 10
+bRainbow.Font = Enum.Font.GothamBold; bRainbow.LayoutOrder = 0
+bRainbow.Parent = colorScrollFrame
+Instance.new("UICorner", bRainbow).CornerRadius = UDim.new(0, 5)
+
+task.spawn(function()
+    while true do
+        bRainbow.BackgroundColor3 = Color3.fromHSV((tick()*0.4)%1,1,1)
+        task.wait(0.05)
+    end
+end)
+
+bRainbow.MouseButton1Click:Connect(function()
+    rainbowActive = not rainbowActive
+    currentColor = nil
+    bRainbow.Text = rainbowActive and "Rainbow: ON" or "Rainbow"
+end)
+
+for i, preset in ipairs(PRESET_COLORS) do
+    local cb = Instance.new("TextButton")
+    cb.Size = UDim2.new(1, 0, 0, 24)
+    cb.BackgroundColor3 = preset.c
+    cb.BorderSizePixel = 0; cb.Text = preset.name
+    cb.TextColor3 = Color3.new(1,1,1); cb.TextSize = 10
+    cb.Font = Enum.Font.GothamBold; cb.LayoutOrder = i
+    cb.Parent = colorScrollFrame
+    Instance.new("UICorner", cb).CornerRadius = UDim.new(0, 5)
+    cb.MouseButton1Click:Connect(function()
+        rainbowActive = false
+        bRainbow.Text = "Rainbow"
+        applyColor(preset.c)
+    end)
+end
+
+local rotateBtns = {}
+for i, rot in ipairs(ROTATIONS) do
+    local rb = Instance.new("TextButton")
+    rb.Size = UDim2.new(1, 0, 0, 24)
+    rb.BackgroundColor3 = (i==1) and BTN_ON or BTN_OFF
+    rb.BorderSizePixel = 0; rb.Text = rot.name
+    rb.TextColor3 = (i==1) and TXT_ON or TXT_OFF
+    rb.TextSize = 10; rb.Font = Enum.Font.GothamBold
+    rb.LayoutOrder = i; rb.Parent = rotateScrollFrame
+    Instance.new("UICorner", rb).CornerRadius = UDim.new(0, 5)
+    rotateBtns[i] = rb
+    rb.MouseButton1Click:Connect(function()
+        currentRotation = rot.cf
+        for j, btn in ipairs(rotateBtns) do
+            btn.BackgroundColor3 = (j==i) and BTN_ON or BTN_OFF
+            btn.TextColor3       = (j==i) and TXT_ON or TXT_OFF
+        end
+    end)
+end
+
+local function selectShape(s)
+    orbitShape = s
+    bCircle.BackgroundColor3 = (s=="Circle") and BTN_ON or BTN_OFF
+    bCircle.TextColor3       = (s=="Circle") and TXT_ON or TXT_OFF
+    bBox.BackgroundColor3    = (s=="Box") and BTN_ON or BTN_OFF
+    bBox.TextColor3          = (s=="Box") and TXT_ON or TXT_OFF
+end
+bCircle.MouseButton1Click:Connect(function() selectShape("Circle") end)
+bBox.MouseButton1Click:Connect(function()    selectShape("Box")    end)
+
+bOrbit.MouseButton1Click:Connect(function()
+    orbitActive = not orbitActive
+    bOrbit.Text             = orbitActive and "Starts Orbit: ON" or "Starts Orbit: OFF"
+    bOrbit.BackgroundColor3 = orbitActive and BTN_ON or BTN_OFF
+    bOrbit.TextColor3       = orbitActive and TXT_ON or TXT_OFF
+    if orbitActive then updatePropCache() end
+end)
+
+MinBtn.MouseButton1Click:Connect(function()
+    isMinimized = not isMinimized
+    MinBtn.Text = isMinimized and "v" or "^"
+    TS:Create(Main, TweenInfo.new(0.35, Enum.EasingStyle.Quart), {
+        Size = isMinimized and UDim2.new(0, PW, 0, 34) or UDim2.new(0, PW, 0, BASE_H)
+    }):Play()
+    Content.Visible = not isMinimized
+end)
+
+local function moveProp(index, targetCF, alpha)
+    local prop = wingRemoteCache[index]
+    if not prop or not prop.Parent then return end
+    currentCFrames[index] = (currentCFrames[index] or targetCF):Lerp(targetCF, alpha or 0.2)
+    task.spawn(function()
+        local cfr = prop:FindFirstChild("SetCurrentCFrame")
+        if cfr then pcall(function() cfr:InvokeServer(currentCFrames[index]) end) end
+        if tick() - lastSync > 0.15 then
+            local cr = prop:FindFirstChild("ChangePropColor")
+            if cr then
+                if rainbowActive then
+                    pcall(function() cr:InvokeServer(getRainbow((tick()+index*0.3)*0.4)) end)
+                elseif currentColor then
+                    pcall(function() cr:InvokeServer(currentColor) end)
+                end
+            end
+        end
+    end)
+end
+
+task.spawn(function()
+    while true do
+        if rainbowActive then
+            local c = getRainbow((tick()*0.4))
+            local pg = LP:FindFirstChild("PlayerGui"); if pg then
+                local h = pg:FindFirstChild("NoResetGUIHandler"); if h then
+                    local pp = h:FindFirstChild("PropColorPicker"); if pp then
+                        local sc = pp:FindFirstChild("SetColor")
+                        if sc then pcall(function() sc:FireServer(c) end) end
+                    end
+                end
+            end
+        end
+        task.wait(0.1)
+    end
+end)
+
+RS.Heartbeat:Connect(function()
+    if not orbitActive or #wingRemoteCache < 1 then return end
+    local root = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local t = tick()
+    local n = #wingRemoteCache
+    local rp = root.Position
+    if orbitShape == "Circle" then
+        for i = 1, n do
+            local angle = (t * orbitSpeed * math.pi / 180) + (2 * math.pi / n) * (i-1)
+            moveProp(i, CFrame.new(
+                rp.X + math.cos(angle) * orbitRadius,
+                rp.Y + orbitHeight,
+                rp.Z + math.sin(angle) * orbitRadius
+            ) * currentRotation, 0.3)
+        end
+    else
+        for i = 1, n do
+            local prog = ((t * orbitSpeed / 360) + (i-1)/n) % 1
+            local p4 = prog * 4
+            local ox, oz
+            if p4 < 1 then ox, oz = orbitRadius, (p4*2-1)*orbitRadius
+            elseif p4 < 2 then ox, oz = (1-(p4-1)*2)*orbitRadius, orbitRadius
+            elseif p4 < 3 then ox, oz = -orbitRadius, (1-(p4-2)*2)*orbitRadius
+            else ox, oz = ((p4-3)*2-1)*orbitRadius, -orbitRadius end
+            moveProp(i, CFrame.new(rp.X+ox, rp.Y+orbitHeight, rp.Z+oz) * currentRotation, 0.3)
+        end
+    end
+    if tick() - lastSync > 0.15 then lastSync = tick() end
+end)
+
+function updatePropCache()
+    local temp = {}
+    local wsCom = workspace:FindFirstChild("WorkspaceCom"); if not wsCom then return end
+    local cat = wsCom:FindFirstChild("001_TrafficCones")
+    local targets = cat and cat:GetChildren() or {}
+    if not cat then
+        for _, c in pairs(wsCom:GetChildren()) do
+            for _, p in pairs(c:GetChildren()) do table.insert(targets, p) end
+        end
+    end
+    for _, p in pairs(targets) do
+        if p:FindFirstChild("SetCurrentCFrame") and p.Name:find(LP.Name) then
+            table.insert(temp, p)
+        end
+    end
+    table.sort(temp, function(a,b)
+        return (tonumber(a.Name:match("%d+")) or 0) < (tonumber(b.Name:match("%d+")) or 0)
+    end)
+    wingRemoteCache = temp
+end
+
+task.spawn(function()
+    while true do
+        if orbitActive then updatePropCache() end
+        task.wait(5)
+    end
+end)
+
+print("ENGINE RIKA V7 LOADED")
